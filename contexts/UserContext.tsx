@@ -1,56 +1,70 @@
-'use client'
+"use client";
 
-import React, { createContext, useContext, useState } from 'react'
+import { ReactNode, createContext, useContext, useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 
-interface User {
-  id?: number
-  name: string
-  email: string
-  number: string
-  role: string
-  balance: number
-}
+type UserType = {
+  id?: number;
+  name: string;
+  number: string;
+  email: string;
+  role: "user" | "admin" | "agent";
+  balance?: number;
+};
 
-interface UserContextType {
-  user: User | null
-  setUser: (user: User | null) => void
-  isLoggedIn: boolean
-  logout: () => void
-}
+type AuthContextType = {
+  user: UserType | null;
+  setUser: (user: UserType | null) => void;
+  isLoggedIn: boolean;
+  logout: () => void;
+};
 
-const defaultUser: User = {
-  name: '',
-  email: '',
-  number: '',
-  role: '',
-  balance: 0
-}
+const AuthContext = createContext<AuthContextType>({
+  user: null,
+  setUser: () => {},
+  isLoggedIn: false,
+  logout: () => {},
+});
 
-const UserContext = createContext<UserContextType | undefined>(undefined)
+export const AuthProvider = ({ children }: { children: ReactNode }) => {
+  const [user, setUserState] = useState<UserType | null>(null);
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false);
+  const router = useRouter();
 
-export const UserProvider = ({ children }: { children: React.ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null)
+  // Wrapper to sync with sessionStorage
+  const setUser = (user: UserType | null) => {
+    if (user) {
+      sessionStorage.setItem("auth_user", JSON.stringify(user));
+    } else {
+      sessionStorage.removeItem("auth_user");
+    }
+    setUserState(user);
+  };
+
+  // Load user from sessionStorage on first load
+  useEffect(() => {
+    const storedUser = sessionStorage.getItem("auth_user");
+    if (storedUser) {
+      setUserState(JSON.parse(storedUser));
+    }
+  }, []);
+
+  // Keep isLoggedIn in sync
+  useEffect(() => {
+    setIsLoggedIn(!!user);
+  }, [user]);
 
   const logout = () => {
-    setUser(null)
-  }
+    setUser(null);
+    setIsLoggedIn(false);
+    router.push('/');
+  };
 
   return (
-    <UserContext.Provider value={{
-      user,
-      setUser,
-      isLoggedIn: !!user,
-      logout
-    }}>
+    <AuthContext.Provider value={{ user, setUser, isLoggedIn, logout }}>
       {children}
-    </UserContext.Provider>
-  )
-}
+    </AuthContext.Provider>
+  );
+};
 
-export const useUser = () => {
-  const context = useContext(UserContext)
-  if (!context) {
-    throw new Error('useUser must be used within a UserProvider')
-  }
-  return context
-}
+export const useUser = () => useContext(AuthContext);

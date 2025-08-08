@@ -1,8 +1,7 @@
+import Sidebar from "@/components/sidebar";
+import { AuthProvider } from "@/contexts/UserContext";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import Footer from "@/components/footer";
-import { UserProvider } from "@/contexts/UserContext";
-import Sidebar from "@/components/sidebar";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -25,15 +24,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-      <div
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        <UserProvider>
-          <div className="flex min-h-screen">
-            <Sidebar />
-            <main className="flex-1 p-4">{children}</main>
-          </div>
-        </UserProvider>
-      </div>
+    <div className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+      <AuthProvider>
+        <div className="flex min-h-screen">
+          <Sidebar />
+          <main className="flex-1 p-4">{children}</main>
+        </div>
+      </AuthProvider>
+    </div>
   );
 }

@@ -4,7 +4,7 @@ import "./globals.css";
 
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/footer";
-import { UserProvider } from "@/contexts/UserContext";
+import { AuthProvider } from "@/contexts/UserContext";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -26,17 +26,16 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  
   return (
     <html lang="en">
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <UserProvider>
+        <AuthProvider>
           <Navbar />
           {children}
           <Footer />
-        </UserProvider>
+        </AuthProvider>
       </body>
     </html>
   );

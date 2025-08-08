@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 const Navbar = () => {
   const { user, isLoggedIn, logout } = useUser();
+  //console.log(user)
   const pathname = usePathname();
   
   // Only show navbar on home, login, register, about, and contact pages
