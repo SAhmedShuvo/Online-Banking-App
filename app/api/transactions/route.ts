@@ -9,7 +9,10 @@ export async function GET(req: NextRequest) {
     const number = searchParams.get('number');
 
     if (!number) {
-      return NextResponse.json({ success: false, message: 'Account number is required' }, { status: 400 });
+      return NextResponse.json(
+        { success: false, message: 'Account number is required' },
+        { status: 400 }
+      );
     }
 
     // Fetch balance
@@ -25,7 +28,6 @@ export async function GET(req: NextRequest) {
       WHERE sender = ${number} OR receiver = ${number}
     `;
 
-    console.log(deposits) 
     // Fetch withdrawals
     const withdrawals = await sql`
       SELECT 'withdraw' as type, sender, receiver, amount, reference, status, created_at 
@@ -33,17 +35,27 @@ export async function GET(req: NextRequest) {
       WHERE sender = ${number} OR receiver = ${number}
     `;
 
-    // Fetch transfers — remove reference (not in table)
+    // Fetch transfers with sent/received status
     const transfers = await sql`
-      SELECT 'transfer' as type, sender, receiver, amount, 'completed' as status, created_at 
+      SELECT 
+        'transfer' as type, 
+        sender, 
+        receiver, 
+        amount, 
+        NULL as reference, 
+        CASE 
+          WHEN sender = ${number} THEN 'sent' 
+          ELSE 'received' 
+        END as status, 
+        created_at 
       FROM transfer 
       WHERE sender = ${number} OR receiver = ${number}
     `;
 
-    // Combine and sort transactions
-    const transactions = [...deposits, ...withdrawals, ...transfers].sort(
-      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-    );
+    // Combine, sort, and limit to 15
+    const transactions = [...deposits, ...withdrawals, ...transfers]
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+      .slice(0, 15);
 
     return NextResponse.json({
       success: true,
@@ -52,6 +64,9 @@ export async function GET(req: NextRequest) {
     });
   } catch (error) {
     console.error('Error fetching transactions:', error);
-    return NextResponse.json({ success: false, message: 'Failed to fetch transactions' }, { status: 500 });
+    return NextResponse.json(
+      { success: false, message: 'Failed to fetch transactions' },
+      { status: 500 }
+    );
   }
 }

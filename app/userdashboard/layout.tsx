@@ -1,4 +1,5 @@
 import Sidebar from "@/components/sidebar";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { AuthProvider } from "@/contexts/UserContext";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
@@ -28,7 +29,12 @@ export default function RootLayout({
       <AuthProvider>
         <div className="flex min-h-screen">
           <Sidebar />
-          <main className="flex-1 p-4">{children}</main>
+           
+          <main className="flex-1 p-4">
+            <ScrollArea className="h-full w-full rounded-md border">
+            {children}
+            </ScrollArea></main>
+
         </div>
       </AuthProvider>
     </div>

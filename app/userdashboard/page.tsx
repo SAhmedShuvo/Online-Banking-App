@@ -1,73 +1,71 @@
 "use client";
 
 import { useUser } from "@/contexts/UserContext";
-import { useRouter } from "next/navigation";
+import { Router, useRouter } from "next/router";
 import { useEffect, useState } from "react";
 
-type Transaction = {
-  type: string;
-  sender: string;
-  receiver: string;
-  amount: number;
-  reference?: string;
-  status: string;
-  created_at: string;
-};
 
 export default function UserDashboard() {
-  const { user, setUser, isLoggedIn } = useUser();
-  const router = useRouter();
-  const [loading, setLoading] = useState(true);
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [error, setError] = useState("");
-  console.log(user);
+  const { user, isLoggedIn } = useUser();
+  const [balance, setBalance] = useState<number | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [transactions, setTransactions] = useState<any[]>([]);
+  const [txLoading, setTxLoading] = useState(false);
+  const [txError, setTxError] = useState<string | null>(null);
+  // const Router = useRouter();
 
-  // Redirect if not logged in
-  //   useEffect(() => {
-  //     if (!isLoggedIn) {
-  //       router.push("/login");
-  //     }
-  //   }, [isLoggedIn, router]);
-
-  // Fetch transactions
+  // if(isLoggedIn===false) {
+  //   Router.push('/');
+  // }
+  // Fetch balance
   useEffect(() => {
-    const fetchTransactions = async () => {
+    if (!user?.number) return;
+
+    const fetchBalance = async () => {
+      setLoading(true);
       try {
-        setError("");
-        // Fetch real transaction data from API
-        const response = await fetch(
-          `/api/transactions?number=${user?.number}`
-        );
-        const data = await response.json();
-
-        if (response.ok && data.success) {
-          setTransactions(data.transactions || []);
-        
-        console.log(data)
-
-          // Update user balance
-          if (user) {
-            setUser({ ...user, balance: data.balance });
-          }
+        const res = await fetch(`/api/balance?number=${user.number}`);
+        const data = await res.json();
+        if (res.ok && data.balance !== undefined) {
+          setBalance(data.balance);
         } else {
-          setError(data.message || "Failed to load transactions");
-          setTransactions([]);
+          setBalance(null);
         }
       } catch (error) {
-        console.error("Error fetching transactions:", error);
-        setError("An error occurred while fetching transactions");
-        setTransactions([]);
+        console.error("Error fetching balance:", error);
+        setBalance(null);
       } finally {
         setLoading(false);
       }
     };
 
-    if (isLoggedIn && user?.number) {
-      fetchTransactions();
-    } else {
-      setLoading(false);
-    }
-  }, [isLoggedIn, user?.number]);
+    fetchBalance();
+  }, [user?.number]);
+
+  // Fetch transactions
+  useEffect(() => {
+    if (!user?.number) return;
+
+    const fetchTransactions = async () => {
+      setTxLoading(true);
+      try {
+        const res = await fetch(`/api/transactions?number=${user.number}`);
+        const data = await res.json();
+        if (res.ok) {
+          setTransactions(data.transactions || []);
+        } else {
+          setTxError(data.message || "Failed to load transactions");
+        }
+      } catch (error) {
+        console.error("Error fetching transactions:", error);
+        setTxError("Something went wrong");
+      } finally {
+        setTxLoading(false);
+      }
+    };
+
+    fetchTransactions();
+  }, [user?.number]);
 
   // Show loading state
   if (loading) {
@@ -83,106 +81,80 @@ export default function UserDashboard() {
         <div className="bg-blue-50 p-4 rounded-lg">
           <p className="text-lg">Your Balance</p>
           <p className="text-3xl font-bold text-blue-600">
-            {user?.balance !== undefined ? user.balance : "N/A"}
+            {balance !== null ? `BDT ${balance}` : "Loading..."}
           </p>
         </div>
       </div>
 
+      {/* Recent Transactions */}
       <div className="bg-white rounded-lg shadow-md p-6">
         <h3 className="text-xl font-bold mb-4">Recent Transactions</h3>
 
-        {error && (
-          <div className="bg-red-100 text-red-700 p-3 rounded mb-4">
-            {error}
+        {txLoading && (
+          <div className="text-gray-500 text-center py-4">
+            Loading transactions...
           </div>
         )}
 
-        {transactions.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="min-w-full bg-white">
-              <thead>
-                <tr className="bg-gray-100 text-gray-600 uppercase text-sm leading-normal">
-                  <th className="py-3 px-6 text-left">Type</th>
-                  <th className="py-3 px-6 text-left">Amount</th>
-                  <th className="py-3 px-6 text-left">Details</th>
-                  <th className="py-3 px-6 text-left">Date</th>
-                  <th className="py-3 px-6 text-left">Status</th>
-                </tr>
-              </thead>
-              <tbody className="text-gray-600 text-sm">
-                {transactions.map((transaction, index) => {
-                  // Format date
-                  const date = new Date(transaction.created_at);
-                  const formattedDate = date.toLocaleDateString();
-
-                  // Determine if user is sender or receiver
-                  const isSender = transaction.sender === user?.number;
-                  const transactionParty = isSender
-                    ? transaction.receiver
-                    : transaction.sender;
-                  const transactionDirection = isSender ? "To" : "From";
-
-                  return (
-                    <tr
-                      key={index}
-                      className="border-b border-gray-200 hover:bg-gray-50"
-                    >
-                      <td className="py-3 px-6 text-left capitalize">
-                        <span
-                          className={`px-2 py-1 rounded-full text-xs ${
-                            transaction.type === "deposit"
-                              ? "bg-green-100 text-green-800"
-                              : transaction.type === "withdraw"
-                              ? "bg-red-100 text-red-800"
-                              : "bg-blue-100 text-blue-800"
-                          }`}
-                        >
-                          {transaction.type}
-                        </span>
-                      </td>
-                      <td className="py-3 px-6 text-left">
-                        <span
-                          className={
-                            isSender ? "text-red-600" : "text-green-600"
-                          }
-                        >
-                          {isSender ? "-" : "+"}
-                          {transaction.amount}
-                        </span>
-                      </td>
-                      <td className="py-3 px-6 text-left">
-                        {transactionDirection} {transactionParty}
-                        {transaction.reference && (
-                          <div className="text-xs text-gray-500 mt-1">
-                            Ref: {transaction.reference}
-                          </div>
-                        )}
-                      </td>
-                      <td className="py-3 px-6 text-left">{formattedDate}</td>
-                      <td className="py-3 px-6 text-left">
-                        <span
-                          className={`px-2 py-1 rounded-full text-xs ${
-                            transaction.status === "completed" ||
-                            transaction.status === "accepted"
-                              ? "bg-green-100 text-green-800"
-                              : transaction.status === "pending"
-                              ? "bg-yellow-100 text-yellow-800"
-                              : "bg-red-100 text-red-800"
-                          }`}
-                        >
-                          {transaction.status}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+        {txError && (
+          <div className="bg-red-100 text-red-700 p-3 rounded mb-4">
+            {txError}
           </div>
+        )}
+
+        {!txLoading && !txError && transactions.length > 0 ? (
+          <ul className="divide-y divide-gray-200">
+            {transactions.map((tx, index) => {
+              const date = new Date(tx.created_at).toLocaleDateString("en-US", {
+                year: "numeric",
+                month: "short",
+                day: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+              });
+
+              return (
+                <li key={index} className="py-3">
+                  <div className="flex justify-between">
+                    <span className="font-medium capitalize">{tx.type}</span>
+                    <span className="text-sm text-gray-500">{tx.receiver}</span>
+                  </div>
+
+                  {/* Transaction date */}
+                  <div className="text-xs text-gray-400 mt-1">{date}</div>
+
+                  <div className="flex justify-between mt-1">
+                    <span
+                      className={`text-xs px-2 py-1 rounded-full ${
+                        tx.status === "pending"
+                          ? "bg-yellow-100 text-yellow-800"
+                          : tx.status === "accepted" ||
+                            tx.status === "completed"
+                          ? "bg-green-100 text-green-800"
+                          : "bg-red-100 text-red-800"
+                      }`}
+                    >
+                      {tx.status}
+                    </span>
+                    <span
+                      className={`font-semibold ${
+                        tx.amount > 0 ? "text-green-600" : "text-red-600"
+                      }`}
+                    >
+                      BDT {Math.abs(tx.amount)}
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         ) : (
-          <p className="text-gray-500 text-center py-4">
-            No transactions found.
-          </p>
+          !txLoading &&
+          !txError && (
+            <p className="text-gray-500 text-center py-4">
+              No transactions found.
+            </p>
+          )
         )}
       </div>
     </div>

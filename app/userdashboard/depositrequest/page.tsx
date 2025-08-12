@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { useUser } from "@/contexts/UserContext";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
-export default function DepositPage() {
+export default function DepositRequestPage() {
   const { user, isLoggedIn } = useUser();
   const router = useRouter();
   const [agentNumber, setAgentNumber] = useState("");
@@ -15,51 +15,60 @@ export default function DepositPage() {
   const [statusType, setStatusType] = useState<"success" | "error" | "">("");
 
   // Redirect if not logged in
-  useEffect(() => {
-    if (!isLoggedIn || user?.role !== "user") {
-      router.push("/login");
-    }
-  }, [isLoggedIn, user, router]);
+  // useEffect(() => {
+  //   if (!isLoggedIn || user?.role !== "user") {
+  //     router.push("/login");
+  //   }
+  // }, [isLoggedIn, user, router]);
+  //   useEffect(() => {
+  //   fetchRequests();
+  // }, [user?.number]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!agentNumber || !amount) {
+      setStatus("All fields are required");
+      setStatusType("error");
+      return;
+    }
+
+    const numericAmount = parseFloat(amount);
+    if (isNaN(numericAmount) || numericAmount <= 0) {
+      setStatus("Enter a valid positive amount");
+      setStatusType("error");
+      return;
+    }
+
     setIsLoading(true);
     setStatus("");
     setStatusType("");
 
-    if (!user?.number) {
-      setStatus("User account information not available");
-      setStatusType("error");
-      setIsLoading(false);
-      return;
-    }
-
     try {
-      const res = await fetch("/api/deposit", {
+      const res = await fetch("/api/depositrequest", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          senderNumber: user.number,
+          sender: user?.number,
           agentNumber,
-          amount: parseFloat(amount),
+          amount: numericAmount,
           reference,
         }),
       });
 
       const data = await res.json();
-
-      if (res.ok) {
-        setStatus("Deposit request sent successfully.");
+      if (data.success) {
+        setStatus("Deposit request successfully sent.");
         setStatusType("success");
         setAgentNumber("");
         setAmount("");
         setReference("");
       } else {
-        setStatus(data.message || "Something went wrong.");
+        setStatus(data.message || "Failed to create deposit");
         setStatusType("error");
       }
     } catch (err) {
-      setStatus("Failed to send request.");
+      console.error(err);
+      setStatus("Error creating deposit");
       setStatusType("error");
     } finally {
       setIsLoading(false);
@@ -71,7 +80,13 @@ export default function DepositPage() {
       <h2 className="text-2xl font-semibold mb-4">Send Deposit Request</h2>
 
       {status && (
-        <div className={`mb-4 p-3 rounded ${statusType === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+        <div
+          className={`mb-4 p-3 rounded ${
+            statusType === "success"
+              ? "bg-green-100 text-green-700"
+              : "bg-red-100 text-red-700"
+          }`}
+        >
           {status}
         </div>
       )}
@@ -119,15 +134,20 @@ export default function DepositPage() {
 
         <button
           type="submit"
-          className={`w-full bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 ${isLoading ? 'opacity-70 cursor-not-allowed' : ''}`}
+          className={`w-full bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 ${
+            isLoading ? "opacity-70 cursor-not-allowed" : ""
+          }`}
           disabled={isLoading}
         >
-          {isLoading ? 'Processing...' : 'Send Deposit Request'}
+          {isLoading ? "Processing..." : "Send Deposit Request"}
         </button>
       </form>
 
       <div className="mt-6 text-sm text-gray-600">
-        <p>Note: Your deposit request will be sent to the agent for processing. You will be notified once it's approved.</p>
+        <p>
+          Note: Your deposit request will be sent to the agent for processing.
+          You will be notified once it's approved.
+        </p>
       </div>
     </div>
   );

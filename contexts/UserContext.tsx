@@ -10,6 +10,7 @@ type UserType = {
   email: string;
   role: "user" | "admin" | "agent";
   balance?: number;
+  password: string;
 };
 
 type AuthContextType = {

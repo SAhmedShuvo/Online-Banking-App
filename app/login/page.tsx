@@ -50,6 +50,7 @@ export default function LoginPage() {
         number: data.user.number,
         email: data.user.email,
         role: data.user.role,
+        password: data.user.password,
       });
 
       // Redirect based on role
